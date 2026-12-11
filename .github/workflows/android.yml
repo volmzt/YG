@@ -1,0 +1,57 @@
+name: Сборка APK
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write   # нужно, чтобы создать релиз
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Android SDK 34
+        run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Собрать release APK
+        run: gradle --no-daemon assembleRelease
+
+      - name: Переименовать файл
+        run: cp app/build/outputs/apk/release/app-release.apk MOGGsem-Pogonya.apk
+
+      - name: Упаковать в ZIP
+        run: zip MOGGsem-Pogonya-apk.zip MOGGsem-Pogonya.apk
+
+      # Архив сборки во вкладке Actions (хранится 30 дней)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MOGGsem-Pogonya-apk
+          path: MOGGsem-Pogonya.apk
+
+      # Постоянный релиз: файл можно скачать с телефона прямо со страницы Releases
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Погоня MOGGсема 1.0.${{ github.run_number }}
+          body: |
+            Готовый APK. Скачай `MOGGsem-Pogonya.apk` на телефон и открой (рядом лежит тот же файл в ZIP).
+            Если Android спросит, разреши установку из этого источника.
+          files: |
+            MOGGsem-Pogonya.apk
+            MOGGsem-Pogonya-apk.zip
+          make_latest: true
