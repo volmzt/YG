@@ -29,11 +29,19 @@ jobs:
         with:
           gradle-version: '8.7'
 
+      # Ищем папку с settings.gradle (на случай, если проект лежит во вложенной папке)
+      - name: Найти проект
+        run: |
+          f=$(find . -name settings.gradle -not -path '*/node_modules/*' | head -1)
+          [ -n "$f" ] || { echo "settings.gradle не найден. Залей в репозиторий содержимое папки mogg-android, а не сам архив."; ls -R | head -50; exit 1; }
+          echo "APPDIR=$(dirname "$f")" >> "$GITHUB_ENV"
+
       - name: Собрать release APK
+        working-directory: ${{ env.APPDIR }}
         run: gradle --no-daemon assembleRelease
 
       - name: Переименовать файл
-        run: cp app/build/outputs/apk/release/app-release.apk MOGGsem-Pogonya.apk
+        run: cp "${{ env.APPDIR }}/app/build/outputs/apk/release/app-release.apk" MOGGsem-Pogonya.apk
 
       - name: Упаковать в ZIP
         run: zip MOGGsem-Pogonya-apk.zip MOGGsem-Pogonya.apk
